@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>할일 목록 - To-Do List</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen py-8">
+
+    <div class="max-w-2xl mx-auto px-4">
+        <!-- 헤더 -->
+        <div class="bg-white rounded-lg shadow-lg p-8 mb-6">
+            <h1 class="text-4xl font-bold text-indigo-600 mb-2">✅ My To-Do List</h1>
+            <p class="text-gray-600">할일을 추가하고 관리하세요. 모든 데이터는 자동으로 저장됩니다.</p>
+        </div>
+
+        <!-- 입력 섹션 -->
+        <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+            <div class="flex gap-2">
+                <input 
+                    type="text" 
+                    id="todoInput" 
+                    placeholder="새로운 할일을 입력하세요..." 
+                    class="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                    onkeypress="if(event.key==='Enter') addTodo()"
+                >
+                <button 
+                    onclick="addTodo()" 
+                    class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-lg transition duration-200">
+                    추가
+                </button>
+            </div>
+        </div>
+
+        <!-- 필터 버튼 -->
+        <div class="bg-white rounded-lg shadow-lg p-4 mb-6 flex gap-2 flex-wrap">
+            <button onclick="filterTodos('all')" class="filterBtn px-4 py-2 rounded-lg font-medium transition duration-200 bg-indigo-600 text-white" data-filter="all">전체</button>
+            <button onclick="filterTodos('active')" class="filterBtn px-4 py-2 rounded-lg font-medium transition duration-200 bg-gray-200 text-gray-700" data-filter="active">진행중</button>
+            <button onclick="filterTodos('completed')" class="filterBtn px-4 py-2 rounded-lg font-medium transition duration-200 bg-gray-200 text-gray-700" data-filter="completed">완료</button>
+            <button onclick="clearCompleted()" class="ml-auto px-4 py-2 rounded-lg font-medium transition duration-200 bg-red-500 hover:bg-red-600 text-white">완료된 항목 삭제</button>
+        </div>
+
+        <!-- 통계 -->
+        <div class="grid grid-cols-3 gap-4 mb-6">
+            <div class="bg-white rounded-lg shadow p-4 text-center">
+                <div class="text-3xl font-bold text-indigo-600" id="totalCount">0</div>
+                <div class="text-sm text-gray-600 mt-2">전체 할일</div>
+            </div>
+            <div class="bg-white rounded-lg shadow p-4 text-center">
+                <div class="text-3xl font-bold text-yellow-500" id="activeCount">0</div>
+                <div class="text-sm text-gray-600 mt-2">진행중</div>
+            </div>
+            <div class="bg-white rounded-lg shadow p-4 text-center">
+                <div class="text-3xl font-bold text-green-500" id="completedCount">0</div>
+                <div class="text-sm text-gray-600 mt-2">완료</div>
+            </div>
+        </div>
+
+        <!-- 할일 목록 -->
+        <div class="bg-white rounded-lg shadow-lg overflow-hidden">
+            <div id="todoList" class="divide-y">
+                <div class="p-8 text-center text-gray-400">
+                    <p class="text-lg">할일을 추가하세요 📝</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 저장 상태 표시 -->
+        <div class="mt-6 text-center text-sm text-gray-600">
+            <p>💾 모든 변경사항은 자동으로 저장됩니다</p>
+        </div>
+    </div>
+
+    <script>
+        // 초기 데이터 로드
+        let todos = [];
+        let currentFilter = 'all';
+
+        // 로컬 스토리지에서 데이터 로드
+        function loadTodos() {
+            const saved = localStorage.getItem('todos');
+            if (saved) {
+                todos = JSON.parse(saved);
+            }
+            renderTodos();
+            updateStats();
+        }
+
+        // 로컬 스토리지에 데이터 저장
+        function saveTodos() {
+            localStorage.setItem('todos', JSON.stringify(todos));
+            updateStats();
+        }
+
+        // 할일 추가
+        function addTodo() {
+            const input = document.getElementById('todoInput');
+            const text = input.value.trim();
+
+            if (text === '') {
+                alert('할일을 입력하세요!');
+                return;
+            }
+
+            const newTodo = {
+                id: Date.now(),
+                text: text,
+                completed: false,
+                createdAt: new Date().toLocaleString('ko-KR')
+            };
+
+            todos.unshift(newTodo);
+            input.value = '';
+            saveTodos();
+            renderTodos();
+            input.focus();
+        }
+
+        // 할일 토글 (완료/미완료)
+        function toggleTodo(id) {
+            const todo = todos.find(t => t.id === id);
+            if (todo) {
+                todo.completed = !todo.completed;
+                saveTodos();
+                renderTodos();
+            }
+        }
+
+        // 할일 삭제
+        function deleteTodo(id) {
+            if (confirm('정말 삭제하시겠습니까?')) {
+                todos = todos.filter(t => t.id !== id);
+                saveTodos();
+                renderTodos();
+            }
+        }
+
+        // 할일 편집
+        function editTodo(id) {
+            const todo = todos.find(t => t.id === id);
+            if (todo) {
+                const newText = prompt('할일을 수정하세요:', todo.text);
+                if (newText !== null && newText.trim() !== '') {
+                    todo.text = newText.trim();
+                    saveTodos();
+                    renderTodos();
+                }
+            }
+        }
+
+        // 필터링
+        function filterTodos(filter) {
+            currentFilter = filter;
+            
+            // 버튼 스타일 업데이트
+            document.querySelectorAll('.filterBtn').forEach(btn => {
+                if (btn.dataset.filter === filter) {
+                    btn.classList.remove('bg-gray-200', 'text-gray-700');
+                    btn.classList.add('bg-indigo-600', 'text-white');
+                } else {
+                    btn.classList.remove('bg-indigo-600', 'text-white');
+                    btn.classList.add('bg-gray-200', 'text-gray-700');
+                }
+            });
+
+            renderTodos();
+        }
+
+        // 완료된 항목 모두 삭제
+        function clearCompleted() {
+            if (confirm('완료된 모든 항목을 삭제하시겠습니까?')) {
+                todos = todos.filter(t => !t.completed);
+                saveTodos();
+                renderTodos();
+            }
+        }
+
+        // 할일 렌더링
+        function renderTodos() {
+            const todoList = document.getElementById('todoList');
+            let filteredTodos = todos;
+
+            if (currentFilter === 'active') {
+                filteredTodos = todos.filter(t => !t.completed);
+            } else if (currentFilter === 'completed') {
+                filteredTodos = todos.filter(t => t.completed);
+            }
+
+            if (filteredTodos.length === 0) {
+                todoList.innerHTML = `
+                    <div class="p-8 text-center text-gray-400">
+                        <p class="text-lg">
+                            ${currentFilter === 'all' ? '할일을 추가하세요 📝' : 
+                              currentFilter === 'active' ? '진행중인 할일이 없습니다 ✨' : 
+                              '완료된 할일이 없습니다 📭'}
+                        </p>
+                    </div>
+                `;
+                return;
+            }
+
+            todoList.innerHTML = filteredTodos.map(todo => `
+                <div class="flex items-center gap-4 p-4 hover:bg-gray-50 transition duration-150">
+                    <input 
+                        type="checkbox" 
+                        ${todo.completed ? 'checked' : ''} 
+                        onchange="toggleTodo(${todo.id})"
+                        class="w-6 h-6 text-indigo-600 rounded focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+                    >
+                    <div class="flex-1">
+                        <p class="text-lg ${todo.completed ? 'line-through text-gray-400' : 'text-gray-800'}">
+                            ${escapeHtml(todo.text)}
+                        </p>
+                        <p class="text-xs text-gray-500 mt-1">
+                            ${todo.createdAt}
+                        </p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button 
+                            onclick="editTodo(${todo.id})"
+                            class="px-3 py-1 bg-blue-500 hover:bg-blue-600 text-white rounded transition duration-200 text-sm"
+                        >
+                            수정
+                        </button>
+                        <button 
+                            onclick="deleteTodo(${todo.id})"
+                            class="px-3 py-1 bg-red-500 hover:bg-red-600 text-white rounded transition duration-200 text-sm"
+                        >
+                            삭제
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 통계 업데이트
+        function updateStats() {
+            const total = todos.length;
+            const active = todos.filter(t => !t.completed).length;
+            const completed = todos.filter(t => t.completed).length;
+
+            document.getElementById('totalCount').textContent = total;
+            document.getElementById('activeCount').textContent = active;
+            document.getElementById('completedCount').textContent = completed;
+        }
+
+        // XSS 방지
+        function escapeHtml(text) {
+            const map = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            };
+            return text.replace(/[&<>"']/g, m => map[m]);
+        }
+
+        // 페이지 로드 시 초기화
+        window.onload = function() {
+            loadTodos();
+            document.getElementById('todoInput').focus();
+        };
+    </script>
+</body>
+</html>
